@@ -176,10 +176,13 @@ class Win7PackageTest(unittest.TestCase):
             path, files = self.build(tmp)
             with zipfile.ZipFile(path) as zf:
                 names = zf.namelist()
-            for extra in win7_release.WIN7_EXTRAS:
-                self.assertIn("wb-proxy/%s" % extra, names)
+            for _src, dest in win7_release.WIN7_EXTRAS:
+                self.assertIn("wb-proxy/%s" % dest, names)
             self.assertIn("wb-proxy/python/python38._pth", names)
             self.assertIn("wb-proxy/%s" % win7_release.WIN7_MARKER, names)
+            # The full user guide travels with the package: a Win7 operator has
+            # no other way to read it offline.
+            self.assertIn("wb-proxy/WIN7-GUIDE.md", names)
             self.assertNotIn("wb-proxy/release-manifest.json", names)
             # Every managed file travels, so the two packages cannot drift.
             for rel in files:
@@ -189,14 +192,14 @@ class Win7PackageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path, _files = self.build(tmp)
             with zipfile.ZipFile(path) as zf:
-                for extra in win7_release.WIN7_EXTRAS:
-                    if not extra.endswith(".bat"):
+                for _src, dest in win7_release.WIN7_EXTRAS:
+                    if not dest.endswith(".bat"):
                         continue
-                    data = zf.read("wb-proxy/%s" % extra)
-                    self.assertIn(b"\r\n", data, extra)
-                    self.assertNotIn(b"\n", data.replace(b"\r\n", b""), extra)
-                    mode = zf.getinfo("wb-proxy/%s" % extra).external_attr >> 16
-                    self.assertEqual(mode, 0o755, extra)
+                    data = zf.read("wb-proxy/%s" % dest)
+                    self.assertIn(b"\r\n", data, dest)
+                    self.assertNotIn(b"\n", data.replace(b"\r\n", b""), dest)
+                    mode = zf.getinfo("wb-proxy/%s" % dest).external_attr >> 16
+                    self.assertEqual(mode, 0o755, dest)
 
     def test_marker_explains_why_the_updater_is_off(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -223,7 +226,8 @@ class Win7PackageTest(unittest.TestCase):
                 win7_release.build_win7(version, "v%s" % version,
                                         os.path.join(tmp, "x.zip"), source=ROOT,
                                         runtime_dir=runtime, runtime_probe=False,
-                                        extras=("no-such-launcher.bat",))
+                                        extras=(("win7/no-such-launcher.bat",
+                                                 "no-such-launcher.bat"),))
 
     def test_build_is_reproducible(self):
         with tempfile.TemporaryDirectory() as tmp:

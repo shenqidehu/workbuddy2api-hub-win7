@@ -35,12 +35,15 @@ import win7_runtime  # noqa: E402
 
 # `win7/` 下的这些文件平铺进包根：用户解压后双击的就是它们，不该再点一层
 # 目录。名字与根目录既有的 start-wb-proxy*.bat 区分开，两套启动器可以共存。
+# 每项是 (仓库内路径, 包内文件名)：文档统一叫 ASCII 名字，zip 里带中文文件名
+# 在旧版资源管理器解压时会变成乱码。
 WIN7_EXTRAS = (
-    "start-wb-proxy-win7.bat",
-    "start-wb-proxy-win7-visible.bat",
-    "start-wb-proxy-win7-lan.bat",
-    "check-win7-prereqs.bat",
-    "README-win7.md",
+    ("win7/start-wb-proxy-win7.bat", "start-wb-proxy-win7.bat"),
+    ("win7/start-wb-proxy-win7-visible.bat", "start-wb-proxy-win7-visible.bat"),
+    ("win7/start-wb-proxy-win7-lan.bat", "start-wb-proxy-win7-lan.bat"),
+    ("win7/check-win7-prereqs.bat", "check-win7-prereqs.bat"),
+    ("win7/README-win7.md", "README-win7.md"),
+    ("docs/win7-guide.md", "WIN7-GUIDE.md"),
 )
 
 WIN7_MARKER = "WIN7-RUNTIME.txt"
@@ -127,10 +130,10 @@ def build_win7(version, tag, out_path, source=ROOT, runtime_dir=None,
     if len(files) != len(set(files)):
         raise SystemExit("清单与 bridge 产物存在重复路径")
 
-    for name in extras:
-        path = os.path.join(source, "win7", name)
+    for src_rel, _dest in extras:
+        path = os.path.join(source, *src_rel.split("/"))
         if not os.path.isfile(path):
-            raise SystemExit("Win7 附加文件不存在：win7/%s" % name)
+            raise SystemExit("Win7 附加文件不存在：%s" % src_rel)
 
     entries = []
     for name in files:
@@ -143,10 +146,10 @@ def build_win7(version, tag, out_path, source=ROOT, runtime_dir=None,
             mode = 0o755
         entries.append(("%s/%s" % (root, name), data, mode))
 
-    for name in extras:
-        with open(os.path.join(source, "win7", name), "rb") as fh:
-            data, mode = _entry(name, fh.read())
-        entries.append(("%s/%s" % (root, name), data, mode))
+    for src_rel, dest_name in extras:
+        with open(os.path.join(source, *src_rel.split("/")), "rb") as fh:
+            data, mode = _entry(dest_name, fh.read())
+        entries.append(("%s/%s" % (root, dest_name), data, mode))
 
     runtime_files = 0
     for dirpath, _dirnames, filenames in os.walk(runtime_dir):

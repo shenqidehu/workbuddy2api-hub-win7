@@ -69,7 +69,7 @@ This project is for protocol research and personal use only. Prefer the official
 
 - **如何下载**：Github网页端主页，点击code，然后点击Download ZIP，即可运行。你用git clone也可以，随你的便。
 - **Windows**：双击 `start-wb-proxy.bat`（静默后台运行 + 独立日志窗口）；如需前台控制台窗口，双击 `start-wb-proxy-visible.bat`。
-- **Windows 7 SP1 x64**：用 Win7 便携包（见 [`win7/README-win7.md`](win7/README-win7.md)），运行时是 CPython 3.8.10，双击包内 `start-wb-proxy-win7.bat`。上面那套启动器依赖 3.9+ 运行时，在 Win7 上加载 `python3xx.dll` 就会失败。
+- **Windows 7 SP1 x64**：用 Win7 便携包（部署速查 [`win7/README-win7.md`](win7/README-win7.md)，完整手册 [`docs/win7-guide.md`](docs/win7-guide.md)），运行时是 CPython 3.8.10，双击包内 `start-wb-proxy-win7.bat`。上面那套启动器依赖 3.9+ 运行时，在 Win7 上加载 `python3xx.dll` 就会失败。
 - **macOS / Linux**：双击 `start-wb-proxy.command` 或在终端执行 `./start-wb-proxy.sh [端口]`（默认 8788，需要 Python 3.9+）。
 - **局域网共享模式**：运行 `start-wb-proxy-lan.bat`（Windows）或 `./start-wb-proxy-lan.sh`（macOS/Linux），首次启动将自动生成高强度 API Key 并在控制台打印。
 - 启动后访问：
