@@ -25,6 +25,10 @@ README.md
 docs/CHANGELOG.md
 docs/OUTBOUND-HEADER-AUDIT.md
 docs/TROUBLESHOOTING-11-128.md
+# Windows 7 手册：README 从「一、快速启动」直接链到它，所以它必须随包走
+# （tests/_test_release_assets.py 钉住"README 链接的 docs 文件都在清单里"）。
+# Win7 包里还会在根目录平铺一份 WIN7-GUIDE.md，见 release/win7_release.py。
+docs/win7-guide.md
 dashboard.html
 console_tail.py
 ops/aliyun/install-updater.sh

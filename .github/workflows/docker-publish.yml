@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   publish:
+    # Windows 7 便携包是另一个发布通道（tag 形如 win7-vX.Y.Z）：它没有对应的
+    # 容器镜像，构建并推一个同名 tag 只会污染 GHCR。
+    if: ${{ !contains(github.event.release.tag_name, 'win7') }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4

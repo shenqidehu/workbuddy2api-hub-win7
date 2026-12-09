@@ -24,6 +24,9 @@ env:
 
 jobs:
   checksums:
+    # Windows 7 包自带 .sha256 且刻意不参与自更新（没有 release-manifest.json），
+    # 它的 Release 不需要这份 checksums.txt；手动 dispatch 仍然照常执行。
+    if: ${{ github.event_name != 'release' || !contains(github.event.release.tag_name, 'win7') }}
     runs-on: ubuntu-latest
     steps:
       - name: Resolve the release tag
