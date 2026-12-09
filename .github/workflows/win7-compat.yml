@@ -1,0 +1,87 @@
+name: win7-compat
+
+# Windows 7 的兼容性门禁：只回答"CPython 3.8 能不能加载这套代码"。
+#
+# 真正的 Win7 行为（UCRT、根证书库、cmd 代码页、pythonw 静默启动）只能在
+# Win7 机器上验证，见 win7/README-win7.md 的验收清单。这里拦住的是可以静态
+# 拦下的那一半：3.9+ 语法、3.9+ 才有的 API、以及 Win7 包的结构（运行时、
+# python38._pth、不许出现 release-manifest.json）。
+#
+# 刻意不并进 tests.yml：那边的 legs 是发版门禁的一部分
+# （tests/_test_release_assets.py 逐条核对），把 3.8 塞进去会改变发版口径。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.py"
+      - "win7/**"
+      - "release/**"
+      - ".github/workflows/win7-compat.yml"
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "win7/**"
+      - "release/**"
+      - ".github/workflows/win7-compat.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: win7-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compat:
+    name: ${{ matrix.os }} / python 3.8
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+
+      - name: Compile every module with a 3.8 interpreter
+        run: python -m compileall -q .
+
+      - name: Win7 package suite (syntax, API, layout)
+        run: python tests/_test_win7_runtime.py
+
+      - name: Fetch, prepare and verify the 3.8.10 embeddable runtime
+        run: |
+          python release/win7_runtime.py fetch --dest build/win7-runtime.zip
+          python release/win7_runtime.py prepare --zip build/win7-runtime.zip --dest build/win7-runtime --force
+          python release/win7_runtime.py verify --root build/win7-runtime --no-probe
+
+      - name: Build the Win7 portable ZIP
+        run: >
+          python release/win7_release.py build
+          --tag v-ci-win7
+          --runtime build/win7-runtime
+          --out dist/wb-proxy-win7-ci.zip
+          --no-probe
+
+      - name: Probe the built package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive dist/wb-proxy-win7-ci.zip -DestinationPath dist/unpacked -Force
+          $root = "dist/unpacked/wb-proxy"
+          if (Test-Path "$root/release-manifest.json") {
+            throw "Win7 package must not carry release-manifest.json"
+          }
+          & "$root/python/python.exe" "$root/wb_proxy.py" --port 8799 --probe-only
+          $code = $LASTEXITCODE
+          Write-Host "probe-only exit code: $code"
+          if ($code -ne 3) { throw "probe-only returned $code (3 means port free)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wb-proxy-win7-ci-${{ matrix.os }}
+          path: dist/wb-proxy-win7-ci.zip
+          if-no-files-found: error
+          retention-days: 7

@@ -69,6 +69,7 @@ This project is for protocol research and personal use only. Prefer the official
 
 - **如何下载**：Github网页端主页，点击code，然后点击Download ZIP，即可运行。你用git clone也可以，随你的便。
 - **Windows**：双击 `start-wb-proxy.bat`（静默后台运行 + 独立日志窗口）；如需前台控制台窗口，双击 `start-wb-proxy-visible.bat`。
+- **Windows 7 SP1 x64**：用 Win7 便携包（见 [`win7/README-win7.md`](win7/README-win7.md)），运行时是 CPython 3.8.10，双击包内 `start-wb-proxy-win7.bat`。上面那套启动器依赖 3.9+ 运行时，在 Win7 上加载 `python3xx.dll` 就会失败。
 - **macOS / Linux**：双击 `start-wb-proxy.command` 或在终端执行 `./start-wb-proxy.sh [端口]`（默认 8788，需要 Python 3.9+）。
 - **局域网共享模式**：运行 `start-wb-proxy-lan.bat`（Windows）或 `./start-wb-proxy-lan.sh`（macOS/Linux），首次启动将自动生成高强度 API Key 并在控制台打印。
 - 启动后访问：
@@ -253,7 +254,7 @@ python tests/run_all.py            # 全部套件
 python tests/run_all.py realm      # 只跑名字里含 realm 的
 ```
 
-- 306 个套件：229 个 Python + 77 个 JS；JS 需要 PATH 上有 `node`，缺失时会跳过并提示。
+- 307 个套件：230 个 Python + 77 个 JS；JS 需要 PATH 上有 `node`，缺失时会跳过并提示。
 - `tests/_mobile_check.py` 是独立的 Playwright 手机/桌面布局检查器（需自行安装 Playwright），按需手动运行，不在上面的套件集里。
 - `tests/_visual_recent.py` 是同一类手动检查器：用合成 fixture 起一份 1480 宽的「请求列表」，验证失败徽章点开的详情弹窗、四个过滤下拉真的把参数发到 `/usage/recent`，并把列表 / 弹窗 / 筛选条截图写到系统临时目录的 `wb-visual-recent/`。
 - CI（`.github/workflows/tests.yml`）跑同一条命令：Ubuntu 上 python 3.9 与 3.12（3.9 是本项目声称的最低版本），Windows 上 python 3.12；推送 `v*` tag 时额外断言 **tag == 源码版本**（`-ci` 演练 tag 豁免）。
@@ -263,6 +264,9 @@ python tests/run_all.py realm      # 只跑名字里含 realm 的
 ## 七、版本更新记录 (Changelog)
 
 本版更新与完整历史版本请查阅 **[docs/CHANGELOG.md](docs/CHANGELOG.md)**。
+### Unreleased
+
+- **Windows 7 SP1 x64 便携包**：新增 `release/win7_runtime.py`（固定下载并校验 CPython 3.8.10 embeddable，写 `python38._pth`）与 `release/win7_release.py`（复用 `release/portable.txt` 清单打 Win7 包），配套 `win7/` 下的静默 / 前台 / 局域网启动器与前置检查脚本。Win7 上 3.9+ 的解释器加载 `python3xx.dll` 即失败（缺 `api-ms-win-core-path-l1-1-0.dll`），3.8.10 是最后一个官方支持 Win7 的版本；embeddable 存在 `_pth` 时进入 isolated 模式，`_pth` 不写进应用根目录则 `import wb_accounts` 直接失败。Win7 包**刻意不带 `release-manifest.json`**：自更新会把 `python/` 换成 3.12，换完在 Win7 上起不来，升级改为覆盖应用层文件。启动器额外固定 `PYTHONUTF8=1` / `chcp 65001`（中文 Win7 的 cp936 控制台遇到日志里的非 ANSI 字符会 `UnicodeEncodeError`），并在包根存在 `cacert.pem` 时设 `WB_CA_BUNDLE`（Win7 根证书库停更，私有 PEM 追加在系统根之上而不是替换）。业务代码零改动，`.github/workflows/win7-compat.yml` 用 3.8 解释器跑语法与导入门禁。 / **Windows 7 SP1 x64 portable package**: adds `release/win7_runtime.py` (pinned CPython 3.8.10 embeddable with an MD5 check, writes `python38._pth`) and `release/win7_release.py` (builds the Win7 ZIP from the same `release/portable.txt` list), plus silent / foreground / LAN launchers and a prerequisite checker under `win7/`. CPython 3.9+ cannot load `python3xx.dll` on Windows 7 (missing `api-ms-win-core-path-l1-1-0.dll`), and 3.8.10 is the last release officially supporting Windows 7; an embeddable interpreter with a `._pth` file runs isolated, so that file has to name the application root or `import wb_accounts` fails. The package deliberately ships **no** `release-manifest.json`: the self-updater would replace `python/` with a 3.12 build that cannot start there, so upgrades overwrite application files only. The launchers pin `PYTHONUTF8=1` / `chcp 65001` (a cp936 console dies with `UnicodeEncodeError` on a non-ANSI log line) and set `WB_CA_BUNDLE` when a `cacert.pem` sits next to them (Windows 7's root store stopped updating; the private bundle is added on top of the system roots). No business logic changed; `.github/workflows/win7-compat.yml` runs the syntax and import gate on a 3.8 interpreter.
 ### v2.1.3
 
 - **运营活动与成长任务补全**：新增星巴克协作、记者节福利活动，接入任务读取、`viewed`、事件上报、`claim` 与 `claimed_at` 回读；技能分享改为创建真实分享渠道并确认进度后领奖；模板任务按服务端场景逐组上报四事件。手机 App 对话任务只提示、不伪造。
